@@ -1,7 +1,19 @@
 "use strict";
 const $=id=>document.getElementById(id);
 const themes=["General","Music","Game development"],concepts=[...new Set(PRACTICE_CARDS.map(c=>c.concept))];
+const assignmentView=assignmentFromQuery(location.search,PRACTICE_CARDS);
+const invalidAssignment=!assignmentView&&new URLSearchParams(location.search).getAll("view").includes("assignment");
 let selection=cardFromQuery(location.search,PRACTICE_CARDS)??PRACTICE_CARDS[0],theme=selection.theme,concept="all";
+if(assignmentView){
+ document.body.classList.add("assignment-view");
+ for(const selector of [".intro",".browse","#lms-share","#next","#print-link","#header-print-link"])document.querySelector(selector).hidden=true;
+ function promoteHeading(heading,tag){const next=document.createElement(tag);for(const attr of heading.attributes)next.setAttribute(attr.name,attr.value);next.append(...heading.childNodes);heading.replaceWith(next)}
+ promoteHeading($("card-title"),"h1");
+ for(const heading of document.querySelectorAll(".step h3,.transfer h3"))promoteHeading(heading,"h2");
+ for(const heading of document.querySelectorAll(".console h4"))promoteHeading(heading,"h3");
+ document.querySelector(".library").setAttribute("aria-label","Assigned Python practice");
+}
+$("invalid-assignment").hidden=!invalidAssignment;
 // Separate, ephemeral per-card drafts and output; never stored outside this tab.
 const CHALLENGE_STARTER="# Write your own Python solution here.\n";
 const drafts=new Map(),challengeDrafts=new Map(),results=new Map();
@@ -57,7 +69,7 @@ function renderBrowse(){
  $("count").textContent=visibleCards().length+" practice "+(visibleCards().length===1?"card":"cards");$("next").disabled=visibleCards().at(-1)?.id===selection.id;
 }
 function refreshShare(){
- const link=cardShareUrl(selection,PRACTICE_CARDS);$("share-url").value=link;$("classroom-share").href=classroomShareUrl(selection,PRACTICE_CARDS);$("share-status").textContent="";$("share-fallback").hidden=true;syncCardAddress(selection,PRACTICE_CARDS);
+ const link=cardShareUrl(selection,PRACTICE_CARDS);$("share-url").value=link;$("classroom-share").href=classroomShareUrl(selection,PRACTICE_CARDS);$("share-status").textContent="";$("share-fallback").hidden=true;syncCardAddress(selection,PRACTICE_CARDS,assignmentView);
 }
 $("copy-card-link").addEventListener("click",async()=>{
  const link=cardShareUrl(selection,PRACTICE_CARDS);
@@ -72,8 +84,9 @@ function choose(card,focus=false){
  $("reflect").hidden=!card.reflect;renderCardProse($("reflect"),card,"reflect");
  $("filename").textContent=card.filename;refreshWorkspaces();
  $("download").href="examples/"+card.filename;$("download").download=card.filename;
- $("print-link").href="print.html?theme="+encodeURIComponent(theme);$("worksheet-link").href="worksheet.html?card="+encodeURIComponent(card.id);
- document.querySelector(".step details").open=false;refreshShare();renderBrowse();
+ $("print-link").href="print.html?theme="+encodeURIComponent(theme);$("worksheet-link").href="worksheet.html?card="+encodeURIComponent(card.id)+(assignmentView?"&view=assignment":"");
+ if(assignmentView)document.title=card.title+" | EdLearn Python Practice";
+ document.querySelector(".step details").open=false;refreshShare();if(!assignmentView)renderBrowse();
  if(focus){$("practice").focus();$("practice").scrollIntoView({block:"start"})}
 }
 function switchFilter(){const options=visibleCards();if(options.some(c=>c.id===selection.id)){renderBrowse();return}choose(options[0],false)}
