@@ -7,9 +7,10 @@ let selection=cardFromQuery(location.search,PRACTICE_CARDS)??PRACTICE_CARDS[0],t
 if(assignmentView){
  document.body.classList.add("assignment-view");
  for(const selector of [".intro",".browse","#lms-share","#next","#print-link","#header-print-link"])document.querySelector(selector).hidden=true;
- $("card-title").setAttribute("role","heading");$("card-title").setAttribute("aria-level","1");
- for(const heading of document.querySelectorAll(".step h3,.transfer h3"))heading.setAttribute("aria-level","2");
- for(const heading of document.querySelectorAll(".console h4"))heading.setAttribute("aria-level","3");
+ function promoteHeading(heading,tag){const next=document.createElement(tag);for(const attr of heading.attributes)next.setAttribute(attr.name,attr.value);next.append(...heading.childNodes);heading.replaceWith(next)}
+ promoteHeading($("card-title"),"h1");
+ for(const heading of document.querySelectorAll(".step h3,.transfer h3"))promoteHeading(heading,"h2");
+ for(const heading of document.querySelectorAll(".console h4"))promoteHeading(heading,"h3");
  document.querySelector(".library").setAttribute("aria-label","Assigned Python practice");
 }
 $("invalid-assignment").hidden=!invalidAssignment;
